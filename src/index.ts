@@ -1,4 +1,4 @@
-﻿import * as dotenv from 'dotenv';
+import * as dotenv from 'dotenv';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Client, GatewayIntentBits, TextChannel } from 'discord.js';
@@ -31,7 +31,8 @@ type GameEvent =
     | ChronosEvent<{ entityId: string; status: string }> & { type: 'STATUS_APPLIED' }
     | ChronosEvent<{ entityId: string; status: string }> & { type: 'STATUS_REMOVED' }
     | ChronosEvent<{ flagKey: string; value: boolean }> & { type: 'FLAG_SET' }
-    | ChronosEvent<{ speakerCount: number; charLength: number }> & { type: 'TRANSCRIPT_RECORDED' };
+    | ChronosEvent<{ speakerCount: number; charLength: number }> & { type: 'TRANSCRIPT_RECORDED' }
+    | ChronosEvent<{ guildId: string; speakerCount: number; files: string[] }> & { type: 'SESSION_RECORDING_ARCHIVED' };
 
 const gameReducer: Reducer<GameSystemState, GameEvent> = (state, event) => {
     const nextState: GameSystemState = JSON.parse(JSON.stringify(state));
@@ -65,6 +66,10 @@ const gameReducer: Reducer<GameSystemState, GameEvent> = (state, event) => {
             break;
         }
         case 'TRANSCRIPT_RECORDED': {
+            nextState.sessionsLogged += 1;
+            break;
+        }
+        case 'SESSION_RECORDING_ARCHIVED': {
             nextState.sessionsLogged += 1;
             break;
         }
@@ -238,7 +243,6 @@ function attachPerUserListeners(connection: VoiceConnection, session: ActiveSess
 
 async function processSessionTranscript(session: ActiveSession) {
     const tempFiles: string[] = [];
-    const uploadedFiles: any[] = [];
 
     try {
         const activeSpeakers = Array.from(session.speakers.values()).filter((s) => s.chunks.length > 0);
@@ -292,6 +296,8 @@ async function processSessionTranscript(session: ActiveSession) {
             }
         }
     }
+
+}
 
 if (!process.env.DISCORD_TOKEN) {
     console.error('[FATAL] DISCORD_TOKEN is missing from environment / .env');
